@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="بيئة برمجة HTML و CSS و JavaScript على الموبايل — تشتغل أوفلاين">
+<title>GOO Code</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b1020;--panel:#111a2e;--panel2:#0e1626;--line:#1f2b46;--cyan:#22d3ee;--txt:#e7eefb;
+--muted:#8fa0bd;--danger:#f87171;--ok:#34d399;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;
+display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;font-size:15px}
+header{display:flex;align-items:center;gap:6px;padding:8px 9px;background:var(--panel);
+border-bottom:1px solid var(--line);flex:0 0 auto}
+.logo{font-weight:800;font-size:14px;white-space:nowrap}
+@media (max-width:419px){.logo{display:none}}
+.logo b{color:var(--cyan)}
+#pname{flex:1;min-width:0;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;
+text-overflow:ellipsis;text-align:center}
+.hbtn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;
+height:40px;min-width:40px;padding:0 8px;font:inherit;font-size:15px;display:inline-flex;
+align-items:center;justify-content:center;gap:4px}
+.hbtn:active{background:#1b2740}
+nav{display:flex;background:var(--panel2);border-bottom:1px solid var(--line);flex:0 0 auto}
+nav button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);
+font:inherit;font-size:13px;font-weight:700;height:46px;padding:0}
+nav button.on{color:var(--cyan);border-bottom-color:var(--cyan);background:#0b1424}
+main{position:relative;flex:1 1 auto;min-height:0}
+.pane{position:absolute;inset:0;display:none}
+.pane.on{display:flex}
+#editors{position:absolute;inset:0}
+.editor{background:#0a1120;min-width:0}
+.gutter{flex:0 0 38px;padding:8px 4px 60px 0;overflow:hidden;font-family:var(--mono);font-size:13px;
+line-height:22px;color:#43557a;text-align:right;direction:ltr;user-select:none;background:#0a1120;
+border-left:1px solid var(--line);white-space:pre}
+.wrap{position:relative;flex:1 1 auto;min-width:0;overflow:hidden}
+.hl,.editor textarea{margin:0;font-family:var(--mono);font-size:14px;line-height:22px;letter-spacing:0;
+padding:8px 8px 60px 8px;border:0;white-space:pre;tab-size:2;-moz-tab-size:2;
+font-variant-ligatures:none;overflow-wrap:normal;word-break:normal}
+.hl{position:absolute;inset:0;overflow:hidden;color:#c9d6ea;background:transparent;pointer-events:none;z-index:1;direction:ltr;text-align:left}
+.hl i{font-style:normal}
+.hl .c{color:#5b6f92}
+.hl .s{color:#7dd3a0}
+.hl .k{color:#c792ea}
+.hl .n{color:#f6b26b}
+.hl .f{color:#82aaff}
+.hl .t{color:#22d3ee}
+.hl .a{color:#fcd34d}
+.hl .p{color:#7c8db5}
+.editor textarea{position:absolute;inset:0;width:100%;height:100%;z-index:2;background:transparent;
+color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--cyan);resize:none;outline:0;
+direction:ltr;text-align:left;overflow:auto}
+.editor textarea::selection{background:rgba(34,211,238,.28)}
+.editor textarea::-moz-selection{background:rgba(34,211,238,.28)}
+.editor textarea::placeholder{color:#3d4d6b;-webkit-text-fill-color:#3d4d6b}
+#pane-preview{flex-direction:column;background:#fff}
+#pvbar{display:flex;align-items:center;gap:6px;padding:5px 6px;background:var(--panel2);
+border-bottom:1px solid var(--line);flex:0 0 auto}
+#pvbar .sp{flex:1}
+#pvbar button{height:34px;min-width:34px;font-size:12px;border-radius:9px;border:1px solid var(--line);
+background:#0b1424;color:var(--txt);font:inherit;font-size:14px;padding:0 8px}
+#pvbar .hint{font-size:11px;color:var(--muted)}
+#console{display:none;flex:0 0 auto;max-height:88px;overflow:auto;background:#0a1120;
+border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;line-height:17px;
+padding:6px 8px;direction:ltr;text-align:left;color:#c9d6ea}
+#console.on{display:block}
+#console .err{color:#fca5a5}
+#console .warn{color:#fcd34d}
+#console .log{color:#93c5fd}
+iframe{flex:1 1 auto;width:100%;border:0;background:#fff}
+#pane-preview.fs{position:fixed;inset:0;z-index:50;background:#fff}
+#symbols{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;background:var(--panel2);
+border-top:1px solid var(--line);flex:0 0 auto;scrollbar-width:none}
+#symbols::-webkit-scrollbar{display:none}
+#symbols button{flex:0 0 auto;min-width:38px;height:38px;border-radius:9px;border:1px solid var(--line);
+background:#0b1424;color:var(--cyan);font-family:var(--mono);font-size:14px;padding:0 8px}
+#symbols button:active{background:#16233c}
+footer{display:flex;align-items:center;gap:10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+background:var(--panel);border-top:1px solid var(--line);flex:0 0 auto}
+#run{flex:1;height:52px;border:0;border-radius:14px;font:inherit;font-size:17px;font-weight:800;
+color:#04121a;background:linear-gradient(180deg,#3ee6f7,#0fb6cc);display:flex;align-items:center;
+justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(34,211,238,.25)}
+#run:active{transform:translateY(1px)}
+#status{font-size:12px;color:var(--muted);min-width:72px;text-align:center}
+#status.ok{color:var(--ok)}
+.sheetWrap{position:fixed;inset:0;background:rgba(3,7,16,.62);display:none;z-index:40}
+.sheetWrap.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:82vh;background:var(--panel);
+border-radius:18px 18px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column}
+.sheetHead{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 8px}
+.sheetHead h2{margin:0;font-size:16px}
+.list{overflow:auto;padding:0 10px 16px}
+.item{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);
+border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.item.cur{border-color:var(--cyan)}
+.item .meta{flex:1;min-width:0}
+.item .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .dt{font-size:11px;color:var(--muted);margin-top:3px}
+.item .act{display:flex;gap:6px}
+.item .act button{min-width:38px;height:38px;border-radius:9px;border:1px solid var(--line);
+background:#0b1424;color:var(--txt);font:inherit;font-size:14px;padding:0 8px}
+.item .act button:active{background:#1b2740}
+.tpl{display:block;width:100%;text-align:right;background:var(--panel2);border:1px solid var(--line);
+border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--txt);font:inherit}
+.tpl b{display:block;font-size:14px;margin-bottom:3px}
+.tpl span{font-size:12px;color:var(--muted)}
+#empty{color:var(--muted);font-size:13px;text-align:center;padding:18px 0}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(12px);
+background:#0f1b30;color:var(--txt);border:1px solid var(--cyan);border-radius:12px;padding:10px 16px;
+font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (min-width:820px){
+  body{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;
+  grid-template-areas:"h h" "t t" "e p" "s f"}
+  header{grid-area:h}nav{grid-area:t}
+  #editors{grid-area:e;position:relative;border-left:1px solid var(--line)}
+  #pane-preview{grid-area:p;position:relative;display:flex}
+  #symbols{grid-area:s}footer{grid-area:f}
+  nav button[data-tab="preview"]{display:none}
+  #pvbar .fsbtn{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><b>GOO</b> Code</div>
+  <div id="pname">—</div>
+  <button class="hbtn" id="btnProjects" title="المشاريع">☰</button>
+  <button class="hbtn" id="btnNew" title="مشروع جديد">＋</button>
+  <button class="hbtn" id="btnTpl" title="قوالب">▤</button>
+  <button class="hbtn" id="btnExport" title="تصدير">⬇</button>
+</header>
+
+<nav id="tabs">
+  <button data-tab="html" class="on">HTML</button>
+  <button data-tab="css">CSS</button>
+  <button data-tab="js">JS</button>
+  <button data-tab="preview">معاينة</button>
+</nav>
+
+<main>
+  <div id="editors">
+    <div class="pane on editor" data-pane="html">
+      <div class="gutter" id="g-html"></div>
+      <div class="wrap"><pre class="hl" id="h-html" aria-hidden="true"></pre>
+        <textarea id="ta-html" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="<h1>أهلاً</h1>"></textarea></div>
+    </div>
+    <div class="pane editor" data-pane="css">
+      <div class="gutter" id="g-css"></div>
+      <div class="wrap"><pre class="hl" id="h-css" aria-hidden="true"></pre>
+        <textarea id="ta-css" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="body { color: #fff; }"></textarea></div>
+    </div>
+    <div class="pane editor" data-pane="js">
+      <div class="gutter" id="g-js"></div>
+      <div class="wrap"><pre class="hl" id="h-js" aria-hidden="true"></pre>
+        <textarea id="ta-js" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="console.log('أهلاً')"></textarea></div>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-preview">
+    <div id="pvbar">
+      <button id="btnFs" class="fsbtn" title="شاشة كاملة">شاشة كاملة</button>
+      <span class="sp"></span>
+      <button id="btnClear" title="تنضيف الرسايل">مسح الرسايل</button>
+      <button id="btnCloseFs" title="إغلاق" style="display:none">✕ إغلاق</button>
+    </div>
+    <div id="console"></div>
+    <iframe id="frame" title="معاينة" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+  </div>
+</main>
+
+<div id="symbols">
+  <button data-ins="&lt;">&lt;</button>
+  <button data-ins="&gt;">&gt;</button>
+  <button data-ins="/">/</button>
+  <button data-ins="=">=</button>
+  <button data-ins="&quot;">"</button>
+  <button data-ins="'">'</button>
+  <button data-ins="(">(</button>
+  <button data-ins=")">)</button>
+  <button data-ins="{">{</button>
+  <button data-ins="}">}</button>
+  <button data-ins=";">;</button>
+  <button data-ins=":">:</button>
+  <button data-ins="-">-</button>
+  <button data-ins="+">+</button>
+  <button data-ins="*">*</button>
+  <button data-ins="&amp;">&amp;</button>
+  <button data-ins="  ">Tab</button>
+</div>
+
+<footer>
+  <button id="run">▶ تشغيل</button>
+  <div id="status">جاهز</div>
+</footer>
+
+<div class="sheetWrap" id="sheetWrap">
+  <div class="sheet">
+    <div class="sheetHead"><h2>المشاريع</h2><button class="hbtn" id="sheetClose">إغلاق</button></div>
+    <div class="list" id="plist"></div>
+  </div>
+</div>
+
+<div class="sheetWrap" id="tplWrap">
+  <div class="sheet">
+    <div class="sheetHead"><h2>قوالب جاهزة</h2><button class="hbtn" id="tplClose">إغلاق</button></div>
+    <div class="list" id="tplist"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="text/plain" id="bridgeTpl">(function(){
+function fmt(v){try{if(typeof v==='object'&&v!==null){return JSON.stringify(v)}return String(v)}catch(e){return String(v)}}
+function send(t,args){try{var a=Array.prototype.slice.call(args).map(fmt).join(' ');
+parent.postMessage({__goo:1,type:t,msg:a},'*')}catch(e){}}
+var cl=console.log,cw=console.warn,ce=console.error;
+console.log=function(){send('log',arguments);cl.apply(console,arguments)};
+console.warn=function(){send('warn',arguments);cw.apply(console,arguments)};
+console.error=function(){send('error',arguments);ce.apply(console,arguments)};
+window.onerror=function(m,s,l,c){var u=(window.__gooL0?l-window.__gooL0:l);send('error',['خطأ في سطر '+u+': '+m]);return false};
+window.addEventListener('unhandledrejection',function(e){send('error',['Promise: '+fmt(e.reason)])});
+})();</script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var bridge=$('#bridgeTpl').textContent;
+var TAB='html', cur=null, saveTimer=null, runTimer=null, hlTimer=null, savedAt=0;
+var LT='<';
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function uid(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function fmtDate(ts){try{var d=new Date(ts),p=function(n){return(n<10?'0':'')+n};
+return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes())}catch(e){return ''}}
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');
+clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on')},1900)}
+function setStatus(m,ok){var s=$('#status');s.textContent=m;s.className=ok?'ok':''}
+
+/* ---------- storage ---------- */
+var LSKEY='goocode_projects_v1';
+var store={mode:'idb',db:null,
+ open:function(){var self=this;return new Promise(function(res){
+   if(!window.indexedDB){self.mode='ls';return res(null)}
+   var r;try{r=indexedDB.open('goocode',1)}catch(e){self.mode='ls';return res(null)}
+   r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains('projects'))d.createObjectStore('projects',{keyPath:'id'})};
+   r.onsuccess=function(){self.mode='idb';self.db=r.result;res(r.result)};
+   r.onerror=function(){self.mode='ls';res(null)}})},
+ all:function(){var self=this;
+   if(self.mode==='ls'){try{return Promise.resolve(JSON.parse(localStorage.getItem(LSKEY)||'[]'))}catch(e){return Promise.resolve([])}}
+   return new Promise(function(res){try{var t=self.db.transaction('projects').objectStore('projects').getAll();
+     t.onsuccess=function(){res(t.result||[])};t.onerror=function(){res([])}}catch(e){res([])}})},
+ put:function(p){var self=this;
+   if(self.mode==='ls'){return self.all().then(function(l){var i=-1;for(var k=0;k<l.length;k++)if(l[k].id===p.id){i=k;break}
+     if(i>=0)l[i]=p;else l.push(p);localStorage.setItem(LSKEY,JSON.stringify(l));return true})}
+   return new Promise(function(res,rej){var tx=self.db.transaction('projects','readwrite');
+     tx.objectStore('projects').put(JSON.parse(JSON.stringify(p)));
+     tx.oncomplete=function(){res(true)};tx.onerror=function(){rej(tx.error)}})},
+ del:function(id){var self=this;
+   if(self.mode==='ls'){return self.all().then(function(l){l=l.filter(function(x){return x.id!==id});
+     localStorage.setItem(LSKEY,JSON.stringify(l));return true})}
+   return new Promise(function(res,rej){var tx=self.db.transaction('projects','readwrite');
+     tx.objectStore('projects').delete(id);tx.oncomplete=function(){res(true)};tx.onerror=function(){rej(tx.error)}})}
+};
+
+/* ---------- templates ---------- */
+var TPL={
+ blank:{name:'صفحة فاضية',desc:'HTML و CSS و JS فاضيين، ابدأ من الأول',
+  html:'<h1>أهلاً يا يوسف</h1>\n<p>اكتب هنا.</p>',
+  css:'body{margin:0;padding:24px;font-family:system-ui,sans-serif;\n  background:#0b1020;color:#e7eefb}\nh1{font-size:24px}',
+  js:'console.log("شغال");'},
+ button:{name:'زرار وعداد',desc:'زرار كل ضغطة بتزيد رقم',
+  html:'<div class="card">\n  <h1>اضغط وشوف</h1>\n  <button id="btn">اضغطني</button>\n  <p id="out">0</p>\n</div>',
+  css:'body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;\n  background:#0b1020;color:#e7eefb}\n.card{padding:24px;border:1px solid #22d3ee;border-radius:16px;text-align:center;max-width:90vw}\nh1{font-size:20px;margin:0 0 12px}\nbutton{font:inherit;padding:14px 24px;border-radius:10px;border:0;background:#22d3ee;\n  color:#04121a;font-weight:700}\n#out{font-size:30px;margin:14px 0 0;color:#22d3ee}',
+  js:'var n=0;\nvar out=document.getElementById("out");\ndocument.getElementById("btn").onclick=function(){\n  n=n+1;\n  out.textContent=n;\n  console.log("العداد: "+n);\n};'},
+ form:{name:'فورم',desc:'اسم وإيميل وزرار إرسال، والنتيجة تحت',
+  html:'<form id="f">\n  <h1>سجّل بياناتك</h1>\n  <label>الاسم</label>\n  <input id="name" type="text" placeholder="اسمك">\n  <label>الإيميل</label>\n  <input id="mail" type="email" placeholder="you@mail.com">\n  <button type="submit">إرسال</button>\n</form>\n<p id="res"></p>',
+  css:'body{margin:0;padding:22px;font-family:system-ui,sans-serif;background:#0b1020;color:#e7eefb}\nh1{font-size:20px}\nlabel{display:block;margin:12px 0 6px;font-size:13px;color:#8fa0bd}\ninput{width:100%;padding:12px;border-radius:10px;border:1px solid #1f2b46;\n  background:#111a2e;color:#e7eefb;font:inherit;box-sizing:border-box}\nbutton{margin-top:16px;width:100%;padding:14px;border:0;border-radius:10px;\n  background:#22d3ee;color:#04121a;font:inherit;font-weight:700}\n#res{margin-top:16px;color:#34d399;font-size:14px}',
+  js:'document.getElementById("f").onsubmit=function(e){\n  e.preventDefault();\n  var n=document.getElementById("name").value.trim();\n  var m=document.getElementById("mail").value.trim();\n  if(!n||!m){document.getElementById("res").textContent="املأ الخانات الأول";return}\n  document.getElementById("res").textContent="تم التسجيل: "+n+" — "+m;\n};'},
+ game:{name:'لعبة بسيطة',desc:'اضغط المربع قبل ما الوقت يخلص',
+  html:'<div class="hud"><span>نقاط: <b id="sc">0</b></span><span>وقت: <b id="tm">20</b></span></div>\n<div id="stage"><button id="dot">اضغطني</button></div>',
+  css:'body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#e7eefb;overflow:hidden}\n.hud{display:flex;justify-content:space-between;padding:14px 16px;font-size:15px}\n.hud b{color:#22d3ee}\n#stage{position:relative;height:calc(100vh - 52px)}\n#dot{position:absolute;width:72px;height:72px;border-radius:50%;border:0;\n  background:#22d3ee;color:#04121a;font:inherit;font-weight:700;font-size:12px}',
+  js:'var sc=0,left=20;\nvar dot=document.getElementById("dot");\nvar stage=document.getElementById("stage");\nfunction move(){\n  var w=stage.clientWidth-72,h=stage.clientHeight-72;\n  dot.style.left=Math.random()*w+"px";\n  dot.style.top=Math.random()*h+"px";\n}\ndot.onclick=function(){sc++;document.getElementById("sc").textContent=sc;move()};\nvar t=setInterval(function(){\n  left--;document.getElementById("tm").textContent=left;\n  if(left<=0){clearInterval(t);dot.style.display="none";\n    stage.insertAdjacentHTML("beforeend","<h2 style=\\"text-align:center;margin-top:40px\\">خلص الوقت — "+sc+" نقطة</h2>")}\n},1000);\nmove();'}
+};
+function newProj(tplKey,name){
+  var t=TPL[tplKey]||TPL.blank;
+  return {id:uid(),name:name||t.name,html:t.html,css:t.css,js:t.js,updatedAt:Date.now()};
+}
+
+/* ---------- highlighting ---------- */
+function hlHTML(src){
+  var out='',last=0,re=new RegExp(LT+'!--[\\s\\S]*?-->|</?[A-Za-z][^>]*>','g'),m;
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index));
+    var t=m[0];
+    if(t.slice(0,4)===LT+'!--'){out+='<i class="c">'+esc(t)+'</i>'}
+    else{var tm=t.match(/^(<\/?)([A-Za-z][\w:-]*)([\s\S]*?)(\/?>)$/);
+      if(tm){
+        var at=esc(tm[3]).replace(/([\w:-]+)=("[^"]*"|'[^']*')/g,function(_,a,b){return '<i class="a">'+a+'</i>=<i class="s">'+b+'</i>'});
+        out+='<i class="p">'+esc(tm[1])+'</i><i class="t">'+esc(tm[2])+'</i>'+at+'<i class="p">'+esc(tm[4])+'</i>';
+      }else{out+=esc(t)}
+    }
+    last=m.index+t.length;
+  }
+  return out+esc(src.slice(last));
+}
+function hlCSS(src){
+  var out='',last=0,m;
+  var re=/\/\*[\s\S]*?\*\/|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|@[\w-]+|#[0-9a-fA-F]{3,8}\b|-?\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|vmin|vmax|s|ms|deg|fr|pt|ch|ex)?|[A-Za-z-]+(?=\s*:)|\.[A-Za-z][\w-]*|#[A-Za-z][\w-]*|[{}();:,>+~]/g;
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index));
+    var t=m[0],cl='';
+    if(t.slice(0,2)==='/*')cl='c';
+    else if(t[0]==='"'||t[0]==="'")cl='s';
+    else if(t[0]==='@')cl='k';
+    else if(/^#[0-9a-fA-F]{3,8}$/.test(t))cl='n';
+    else if(/^-?\d/.test(t))cl='n';
+    else if(/^[A-Za-z-]+$/.test(t))cl='a';
+    else if(t[0]==='.'||t[0]==='#')cl='t';
+    else cl='p';
+    out+='<i class="'+cl+'">'+esc(t)+'</i>';
+    last=m.index+t.length;
+  }
+  return out+esc(src.slice(last));
+}
+function hlJS(src){
+  var out='',last=0,m;
+  var re=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\b(?:var|let|const|function|return|if|else|for|while|do|switch|case|break|continue|new|this|typeof|instanceof|class|extends|try|catch|finally|throw|await|async|delete|in|of|null|true|false|undefined|NaN)\b|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*(?=\s*\()/g;
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index));
+    var t=m[0],cl;
+    if(t.slice(0,2)==='//'||t.slice(0,2)==='/*')cl='c';
+    else if(t[0]==='"'||t[0]==="'"||t[0]==='`')cl='s';
+    else if(/^\d/.test(t))cl='n';
+    else if(/^[A-Za-z_$]/.test(t))cl=/^[a-z]/.test(t)&&!/^(var|let|const|function|return|if|else|for|while|do|switch|case|break|continue|new|this|typeof|instanceof|class|extends|try|catch|finally|throw|await|async|delete|in|of|null|true|false|undefined|NaN)$/.test(t)?'f':'k';
+    else cl='k';
+    out+='<i class="'+cl+'">'+esc(t)+'</i>';
+    last=m.index+t.length;
+  }
+  return out+esc(src.slice(last));
+}
+var HL={html:hlHTML,css:hlCSS,js:hlJS};
+
+/* ---------- editors ---------- */
+var ta={html:$('#ta-html'),css:$('#ta-css'),js:$('#ta-js')};
+var gut={html:$('#g-html'),css:$('#g-css'),js:$('#g-js')};
+var hlEl={html:$('#h-html'),css:$('#h-css'),js:$('#h-js')};
+var lastFocus='html';
+
+function paint(id){
+  var t=ta[id],g=gut[id],h=hlEl[id];
+  var lines=t.value.split('\n').length;
+  if(+g.dataset.n!==lines){var s='';for(var i=1;i<=lines;i++)s+=i+'\n';g.textContent=s;g.dataset.n=lines}
+  g.scrollTop=t.scrollTop;
+  h.innerHTML=HL[id](t.value)+'\n';
+  h.scrollTop=t.scrollTop;
+  h.scrollLeft=t.scrollLeft;
+}
+function paintSoon(id){clearTimeout(hlTimer);hlTimer=setTimeout(function(){paint(id)},45)}
+
+/* ---------- tabs ---------- */
+function setTab(name){
+  TAB=name;
+  $$('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===name)});
+  $$('#editors .pane').forEach(function(p){p.classList.toggle('on',p.dataset.pane===name)});
+  var pv=$('#pane-preview');
+  if(name==='preview'){pv.classList.add('on');$('#symbols').style.display='none';build(false)}
+  else{pv.classList.remove('on');$('#symbols').style.display='flex';paint(name);try{ta[name].focus()}catch(e){}}
+}
+$$('#tabs button').forEach(function(b){b.addEventListener('click',function(){setTab(b.dataset.tab)})});
+
+/* ---------- preview ---------- */
+var frame=$('#frame');
+function buildDoc(){
+  var head='<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<style>'+((cur&&cur.css)||'')+'</style>'+
+    LT+'script>'+bridge+LT+'/script></head><body>';
+  var pre=head+((cur&&cur.html)||'')+'\n';
+  var l0=pre.split('\n').length;
+  return pre+LT+'script>window.__gooL0='+l0+';'+LT+'/script>'+LT+'script>\n'+
+    ((cur&&cur.js)||'')+'\n'+LT+'/script></body></html>';
+}
+function build(force){
+  if(!cur)return;
+  var c=$('#console');c.innerHTML='';c.classList.remove('on');
+  frame.srcdoc=buildDoc();
+  if(force){setStatus('اتشغّل ✓',true);clearTimeout(build._t);
+    build._t=setTimeout(function(){if(!saveTimer)setStatus(savedAt?'محفوظ ✓':'جاهز',!!savedAt)},1400)}
+}
+window.addEventListener('message',function(e){
+  var d=e.data;if(!d||d.__goo!==1)return;
+  var box=$('#console'),line=document.createElement('div');
+  line.className=d.type==='error'?'err':(d.type==='warn'?'warn':'log');
+  line.textContent=(d.type==='error'?'✕ ':d.type==='warn'?'! ':'› ')+d.msg;
+  box.appendChild(line);box.classList.add('on');box.scrollTop=box.scrollHeight;
+});
+
+/* ---------- save ---------- */
+function touch(){
+  if(!cur)return;
+  cur.html=ta.html.value;cur.css=ta.css.value;cur.js=ta.js.value;cur.updatedAt=Date.now();
+  setStatus('بيتحفظ…',false);
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    saveTimer=null;
+    store.put(cur).then(function(){savedAt=Date.now();setStatus('محفوظ ✓',true)})
+      .catch(function(){setStatus('مش قادر يحفظ',false)});
+  },450);
+}
+function schedulePreview(){clearTimeout(runTimer);runTimer=setTimeout(function(){build(false)},800)}
+
+function loadProject(p){
+  cur=p;
+  ta.html.value=p.html||'';ta.css.value=p.css||'';ta.js.value=p.js||'';
+  $('#pname').textContent=p.name;
+  ta.html.scrollTop=0;ta.html.scrollLeft=0;ta.css.scrollTop=0;ta.css.scrollLeft=0;ta.js.scrollTop=0;ta.js.scrollLeft=0;
+  paint('html');paint('css');paint('js');
+  savedAt=p.updatedAt||0;
+  setStatus('محفوظ ✓',true);
+  build(false);
+}
+
+/* ---------- projects ---------- */
+function openSheet(id){$(id).classList.add('on')}
+function closeSheet(id){$(id).classList.remove('on')}
+function renderList(){
+  return store.all().then(function(list){
+    list.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
+    var box=$('#plist');box.innerHTML='';
+    if(!list.length){box.innerHTML='<div id="empty">مفيش مشاريع لسه. اضغط ＋ فوق.</div>';return}
+    list.forEach(function(p){
+      var row=document.createElement('div');
+      row.className='item'+(cur&&cur.id===p.id?' cur':'');
+      var meta=document.createElement('div');meta.className='meta';
+      var nm=document.createElement('div');nm.className='nm';nm.textContent=p.name;
+      var dt=document.createElement('div');dt.className='dt';dt.textContent='آخر تعديل '+fmtDate(p.updatedAt);
+      meta.appendChild(nm);meta.appendChild(dt);
+      var act=document.createElement('div');act.className='act';
+      var bOpen=document.createElement('button');bOpen.textContent='فتح';
+      var bRen=document.createElement('button');bRen.textContent='اسم';bRen.title='إعادة تسمية';
+      var bDup=document.createElement('button');bDup.textContent='نسخ';bDup.title='نسخة من المشروع';
+      var bDel=document.createElement('button');bDel.textContent='حذف';bDel.title='حذف';
+      bOpen.onclick=function(){loadProject(p);closeSheet('#sheetWrap');setTab('html')};
+      bRen.onclick=function(){
+        var n=prompt('اسم المشروع',p.name);
+        if(n&&n.trim()){p.name=n.trim();p.updatedAt=Date.now();
+          store.put(p).then(function(){if(cur&&cur.id===p.id){cur.name=p.name;$('#pname').textContent=p.name}renderList()})}
+      };
+      bDup.onclick=function(){
+        var c=JSON.parse(JSON.stringify(p));
+        c.id=uid();c.name=p.name+' — نسخة';c.updatedAt=Date.now();
+        store.put(c).then(function(){toast('اتعملت نسخة');renderList()});
+      };
+      bDel.onclick=function(){
+        if(!confirm('تحذف «'+p.name+'»؟ مفيش رجوع.'))return;
+        store.del(p.id).then(function(){
+          toast('اتحذف');
+          store.all().then(function(l){
+            if(cur&&cur.id===p.id){
+              if(l.length){l.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});loadProject(l[0])}
+              else{var t=newProj('blank','مشروعي الأول');store.put(t).then(function(){loadProject(t)})}
+            }
+            renderList();
+          });
+        });
+      };
+      act.appendChild(bOpen);act.appendChild(bRen);act.appendChild(bDup);act.appendChild(bDel);
+      row.appendChild(meta);row.appendChild(act);
+      meta.onclick=function(){loadProject(p);closeSheet('#sheetWrap');setTab('html')};
+      box.appendChild(row);
+    });
+  });
+}
+function renderTpl(){
+  var box=$('#tplist');box.innerHTML='';
+  Object.keys(TPL).forEach(function(k){
+    var t=TPL[k];
+    var b=document.createElement('button');b.className='tpl';
+    b.innerHTML='<b>'+esc(t.name)+'</b><span>'+esc(t.desc)+'</span>';
+    b.onclick=function(){
+      var p=newProj(k,t.name);
+      store.put(p).then(function(){loadProject(p);closeSheet('#tplWrap');setTab('html');toast('اتفتح قالب: '+t.name)});
+    };
+    box.appendChild(b);
+  });
+}
+
+/* ---------- export ---------- */
+function exportHtml(){
+  if(!cur)return;
+  var doc='<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8">\n'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>'+
+    String(cur.name||'GOO Code').replace(/[<>]/g,'')+'</title>\n<style>\n'+(cur.css||'')+
+    '\n</style>\n</head>\n<body>\n'+(cur.html||'')+'\n'+LT+'script>\n'+(cur.js||'')+'\n'+LT+'/script>\n</body>\n</html>';
+  var blob=new Blob([doc],{type:'text/html;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=String(cur.name||'project').replace(/[\\/:*?"<>|]/g,'_')+'.html';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+  toast('اتصدّر ملف HTML واحد');
+}
+
+/* ---------- fullscreen preview ---------- */
+function setFs(on){
+  var p=$('#pane-preview');
+  p.classList.toggle('fs',on);
+  $('#btnCloseFs').style.display=on?'inline-flex':'none';
+  $('#btnFs').style.display=on?'none':'inline-flex';
+  if(on)setTab('preview');
+}
+
+/* ---------- editor keys ---------- */
+var PAIRS={'(':')','[':']','{':'}','"':'"',"'":"'",'`':'`'};
+function after(id){paint(id);touch();schedulePreview()}
+function onKey(e,id){
+  var t=ta[id];
+  if(e.key==='Tab'){
+    e.preventDefault();
+    var s=t.selectionStart,en=t.selectionEnd,v=t.value;
+    t.value=v.slice(0,s)+'  '+v.slice(en);
+    t.selectionStart=t.selectionEnd=s+2;
+    return after(id);
+  }
+  if(e.key==='Enter'){
+    var s2=t.selectionStart,v2=t.value,before=v2.slice(0,s2);
+    var lineStart=before.lastIndexOf('\n')+1;
+    var indent=(before.slice(lineStart).match(/^[ \t]*/)||[''])[0];
+    if(/[{\[(]$/.test(before.replace(/\s+$/,'')))indent+='  ';
+    if(indent){
+      e.preventDefault();
+      t.value=v2.slice(0,s2)+'\n'+indent+v2.slice(t.selectionEnd);
+      t.selectionStart=t.selectionEnd=s2+1+indent.length;
+      return after(id);
+    }
+    return;
+  }
+  if(PAIRS[e.key]&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    var s3=t.selectionStart,en3=t.selectionEnd,v3=t.value,cl=PAIRS[e.key];
+    e.preventDefault();
+    if(s3!==en3){
+      t.value=v3.slice(0,s3)+e.key+v3.slice(s3,en3)+cl+v3.slice(en3);
+      t.selectionStart=s3+1;t.selectionEnd=en3+1;
+    }else if(v3.charAt(s3)===cl){
+      t.selectionStart=t.selectionEnd=s3+1;
+    }else{
+      t.value=v3.slice(0,s3)+e.key+cl+v3.slice(s3);
+      t.selectionStart=t.selectionEnd=s3+1;
+    }
+    return after(id);
+  }
+  if(e.key==='Backspace'){
+    var s4=t.selectionStart,en4=t.selectionEnd,v4=t.value;
+    if(s4===en4&&s4>0&&PAIRS[v4.charAt(s4-1)]===v4.charAt(s4)){
+      e.preventDefault();
+      t.value=v4.slice(0,s4-1)+v4.slice(s4+1);
+      t.selectionStart=t.selectionEnd=s4-1;
+      return after(id);
+    }
+  }
+}
+['html','css','js'].forEach(function(id){
+  var t=ta[id];
+  t.addEventListener('input',function(){paintSoon(id);touch();schedulePreview()});
+  t.addEventListener('scroll',function(){gut[id].scrollTop=t.scrollTop;hlEl[id].scrollTop=t.scrollTop;hlEl[id].scrollLeft=t.scrollLeft});
+  t.addEventListener('focus',function(){lastFocus=id});
+  t.addEventListener('keydown',function(e){onKey(e,id)});
+});
+
+/* ---------- symbols ---------- */
+$('#symbols').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var id=(TAB==='preview')?lastFocus:TAB,t=ta[id],ins=b.dataset.ins;
+  t.focus();
+  var s=t.selectionStart,en=t.selectionEnd,v=t.value;
+  t.value=v.slice(0,s)+ins+v.slice(en);
+  t.selectionStart=t.selectionEnd=s+ins.length;
+  after(id);
+});
+
+/* ---------- buttons ---------- */
+$('#run').addEventListener('click',function(){
+  if(TAB!=='preview')setTab('preview');
+  build(true);
+});
+$('#btnProjects').addEventListener('click',function(){openSheet('#sheetWrap');renderList()});
+$('#sheetClose').addEventListener('click',function(){closeSheet('#sheetWrap')});
+$('#btnTpl').addEventListener('click',function(){openSheet('#tplWrap');renderTpl()});
+$('#tplClose').addEventListener('click',function(){closeSheet('#tplWrap')});
+$('#sheetWrap').addEventListener('click',function(e){if(e.target===this)closeSheet('#sheetWrap')});
+$('#tplWrap').addEventListener('click',function(e){if(e.target===this)closeSheet('#tplWrap')});
+$('#btnNew').addEventListener('click',function(){
+  var p=newProj('blank','مشروع جديد');
+  store.put(p).then(function(){loadProject(p);setTab('html');toast('مشروع جديد جاهز')});
+});
+$('#btnExport').addEventListener('click',exportHtml);
+$('#btnFs').addEventListener('click',function(){setFs(true)});
+$('#btnCloseFs').addEventListener('click',function(){setFs(false)});
+$('#btnClear').addEventListener('click',function(){var c=$('#console');c.innerHTML='';c.classList.remove('on')});
+window.addEventListener('beforeunload',function(){
+  if(cur){cur.html=ta.html.value;cur.css=ta.css.value;cur.js=ta.js.value;store.put(cur)}
+});
+
+/* ---------- boot ---------- */
+store.open().then(function(){
+  return store.all().then(function(list){
+    if(list&&list.length){
+      list.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
+      loadProject(list[0]);
+    }else{
+      var p=newProj('button','مشروعي الأول');
+      return store.put(p).then(function(){loadProject(p)});
+    }
+  });
+}).catch(function(){loadProject(newProj('blank','مشروعي الأول'))})
+ .then(function(){setTab('html')});
+
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+})();
+</script>
+</body>
+</html>
