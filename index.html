@@ -135,6 +135,7 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
   <button class="hbtn" id="btnNew" title="مشروع جديد">＋</button>
   <button class="hbtn" id="btnTpl" title="قوالب">▤</button>
   <button class="hbtn" id="btnExport" title="تصدير">⬇</button>
+  <button class="hbtn" id="btnUpdate" title="تحديث التطبيق" style="display:none">⟳</button>
 </header>
 
 <nav id="tabs">
@@ -496,10 +497,14 @@ function renderTpl(){
 /* ---------- export ---------- */
 function exportHtml(){
   if(!cur)return;
+  var fname=String(cur.name||'project').replace(/[\\/:*?"<>|]/g,'_')+'.html';
   var doc='<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8">\n'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>'+
     String(cur.name||'GOO Code').replace(/[<>]/g,'')+'</title>\n<style>\n'+(cur.css||'')+
     '\n</style>\n</head>\n<body>\n'+(cur.html||'')+'\n'+LT+'script>\n'+(cur.js||'')+'\n'+LT+'/script>\n</body>\n</html>';
+  if(window.GooApp&&window.GooApp.saveHtml){
+    try{window.GooApp.saveHtml(fname,doc);toast('اتحفظ في التنزيلات: '+fname);return}catch(e){}
+  }
   var blob=new Blob([doc],{type:'text/html;charset=utf-8'});
   var url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=String(cur.name||'project').replace(/[\\/:*?"<>|]/g,'_')+'.html';
@@ -601,6 +606,10 @@ $('#btnNew').addEventListener('click',function(){
   store.put(p).then(function(){loadProject(p);setTab('html');toast('مشروع جديد جاهز')});
 });
 $('#btnExport').addEventListener('click',exportHtml);
+function doUpdate(){
+  if(window.GooApp&&window.GooApp.checkUpdate){try{window.GooApp.checkUpdate()}catch(e){}}
+}
+$('#btnUpdate').addEventListener('click',doUpdate);
 $('#btnFs').addEventListener('click',function(){setFs(true)});
 $('#btnCloseFs').addEventListener('click',function(){setFs(false)});
 $('#btnClear').addEventListener('click',function(){var c=$('#console');c.innerHTML='';c.classList.remove('on')});
@@ -622,6 +631,9 @@ store.open().then(function(){
 }).catch(function(){loadProject(newProj('blank','مشروعي الأول'))})
  .then(function(){setTab('html')});
 
+if(window.GooApp){
+  var ub=$('#btnUpdate');if(ub)ub.style.display='inline-flex';
+}
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 }
