@@ -116,7 +116,28 @@ border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--txt);font:inh
 #pybar .eng{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:#0b1424;
 color:var(--muted);font:inherit;font-size:12px;font-weight:700}
 #pybar .eng.on{color:var(--cyan);border-color:var(--cyan);background:#0b1a2a}
-#pyout{flex:0 0 auto;max-height:42%;overflow:auto;margin:0;padding:8px 10px;background:#0d1524;
+#pyterm{flex:0 0 auto;display:flex;flex-direction:column;height:38%;min-height:120px;background:#080d16;
+border-top:1px solid var(--line)}
+#pytermbar{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#0d1524;
+border-bottom:1px solid var(--line);flex:0 0 auto;font-size:11px;color:var(--muted)}
+#pytermbar .sp{flex:1}
+#pytermbar button{height:26px;border-radius:7px;border:1px solid var(--line);background:#111a2e;
+color:var(--txt);font:inherit;font-size:11px;padding:0 8px}
+#pytermtitle{color:var(--cyan);font-weight:700}
+#pytermtime{color:var(--muted);font-family:var(--mono)}
+#pyinrow{display:none;gap:6px;padding:5px 6px;border-top:1px solid var(--line);flex:0 0 auto}
+#pyinrow.on{display:flex}
+#pyinrow input{flex:1;height:32px;border-radius:8px;border:1px solid var(--line);background:#0b1424;
+color:var(--txt);font:inherit;font-size:12px;padding:0 8px;direction:ltr;text-align:left}
+#pyinrow button{height:32px;border-radius:8px;border:1px solid var(--cyan);background:#0b1a2a;
+color:var(--cyan);font:inherit;font-size:12px;padding:0 10px}
+#ac{display:none;gap:6px;overflow-x:auto;padding:5px 8px;background:#0b1424;
+border-top:1px solid var(--line);flex:0 0 auto;scrollbar-width:none}
+#ac.on{display:flex}
+#ac::-webkit-scrollbar{display:none}
+#ac button{flex:0 0 auto;height:30px;border-radius:8px;border:1px solid #24406b;background:#101c33;
+color:#7dd3fc;font-family:var(--mono);font-size:12px;padding:0 9px}
+#pyout{flex:1 1 auto;max-height:none;overflow:auto;margin:0;padding:8px 10px;background:#0d1524;
 border-top:1px solid var(--line);font-family:var(--mono);font-size:12.5px;line-height:18px;
 color:#c9d6ea;white-space:pre-wrap;word-break:break-word;display:none}
 #pyout.on{display:block}
@@ -199,7 +220,20 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
         <button class="eng on" data-eng="skulpt">Skulpt — سريع</button>
         <button class="eng" data-eng="pyodide">بايثون كامل</button>
       </div>
-      <pre id="pyout" dir="ltr"></pre>
+      <div id="pyterm">
+        <div id="pytermbar">
+          <span id="pytermtitle">المخرج</span>
+          <span id="pytermtime"></span>
+          <span class="sp"></span>
+          <button id="pytermClear">امسح</button>
+          <button id="pytermStop">إيقاف</button>
+        </div>
+        <pre id="pyout" dir="ltr"></pre>
+        <div id="pyinrow">
+          <input id="pyinInput" type="text" placeholder="إدخال لـ input() — اكتب السطر واضغط إرسال" autocomplete="off">
+          <button id="pyinSend">إرسال</button>
+        </div>
+      </div>
     </div>
 
     <div class="pane" id="pane-preview">
@@ -214,6 +248,7 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
   </div>
 </main>
 
+<div id="ac"></div>
 <div id="symbols">
   <button data-ins="&lt;">&lt;</button>
   <button data-ins="&gt;">&gt;</button>
@@ -231,7 +266,12 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
   <button data-ins="+">+</button>
   <button data-ins="*">*</button>
   <button data-ins="&amp;">&amp;</button>
-  <button data-ins="  ">Tab</button>
+  <button data-ins="_">_</button>
+  <button data-ins=",">,</button>
+  <button data-ins="[">[</button>
+  <button data-ins="]">]</button>
+  <button data-ins="  ">⇥</button>
+  <button id="outdentBtn" title="إزالة إزاحة">⇤</button>
 </div>
 
 <footer>
@@ -262,6 +302,12 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
       </div>
       <div class="trow"><span>بحث داخل الكود</span>
         <div class="tbtns"><input id="findInput" type="search" placeholder="دوّر على…"><button id="findNext">التالي</button></div>
+      </div>
+      <div class="trow"><span>استبدال</span>
+        <div class="tbtns"><input id="replInput" type="text" placeholder="بدل بـ…"><button id="replOne">استبدل</button><button id="replAll">الكل</button></div>
+      </div>
+      <div class="trow"><span>انتقال لسطر</span>
+        <div class="tbtns"><input id="gotoInput" type="number" min="1" placeholder="رقم السطر"><button id="gotoBtn">روح</button></div>
       </div>
       <div class="trow"><span>تراجع / إعادة</span>
         <div class="tbtns"><button id="undoBtn">↶ تراجع</button><button id="redoBtn">↷ إعادة</button></div>
@@ -540,6 +586,7 @@ function setTab(name){
   pv.classList.toggle('on', name==='preview');
   py.classList.toggle('on', name==='py');
   $('#symbols').style.display = (name==='preview') ? 'none' : 'flex';
+  if(name!=='py'&&name!=='js'){ var acb=$('#ac'); if(acb) acb.classList.remove('on'); }
   var runBtn=$('#run');
   runBtn.textContent = (name==='py') ? '▶ شغّل بايثون' : '▶ تشغيل';
   if(name==='preview'){build(false)}
@@ -698,6 +745,7 @@ function onKey(e,id){
   var t=ta[id];
   if(e.key==='Tab'){
     e.preventDefault();
+    if(e.shiftKey){ outdent(id); return; }
     var s=t.selectionStart,en=t.selectionEnd,v=t.value;
     t.value=v.slice(0,s)+'  '+v.slice(en);
     t.selectionStart=t.selectionEnd=s+2;
@@ -708,6 +756,7 @@ function onKey(e,id){
     var lineStart=before.lastIndexOf('\n')+1;
     var indent=(before.slice(lineStart).match(/^[ \t]*/)||[''])[0];
     if(/[{\[(]$/.test(before.replace(/\s+$/,'')))indent+='  ';
+    if(id==='py'&&/:\s*$/.test(before))indent+='    ';
     if(indent){
       e.preventDefault();
       t.value=v2.slice(0,s2)+'\n'+indent+v2.slice(t.selectionEnd);
@@ -742,7 +791,7 @@ function onKey(e,id){
 }
 ['html','css','js','py'].forEach(function(id){
   var t=ta[id];
-  t.addEventListener('input',function(){paintSoon(id);touch();schedulePreview();clearTimeout(undoTimer);undoTimer=setTimeout(function(){snapshot(id)},400)});
+  t.addEventListener('input',function(){paintSoon(id);touch();schedulePreview();updateAC(id);clearTimeout(undoTimer);undoTimer=setTimeout(function(){snapshot(id)},400)});
   t.addEventListener('scroll',function(){gut[id].scrollTop=t.scrollTop;hlEl[id].scrollTop=t.scrollTop;hlEl[id].scrollLeft=t.scrollLeft});
   t.addEventListener('focus',function(){lastFocus=id});
   t.addEventListener('keydown',function(e){onKey(e,id)});
@@ -775,6 +824,9 @@ $('#toolsWrap').addEventListener('click',function(e){if(e.target===this)closeShe
 $('#fontPlus').addEventListener('click',function(){FS++;applyFont()});
 $('#fontMinus').addEventListener('click',function(){FS--;applyFont()});
 $('#findNext').addEventListener('click',findNext);
+$('#replOne').addEventListener('click',replaceOne);
+$('#replAll').addEventListener('click',replaceAll);
+$('#gotoBtn').addEventListener('click',gotoLine);
 $('#findInput').addEventListener('keydown',function(e){if(e.key==='Enter')findNext()});
 $('#undoBtn').addEventListener('click',undoDo);
 $('#redoBtn').addEventListener('click',redoDo);
@@ -826,6 +878,7 @@ function loadSkulpt(){
   return skP;
 }
 function pyLine(text,isErr){
+  if(stopFlag) return;
   var out=$('#pyout');
   out.classList.add('on');
   var sp=document.createElement('span');
@@ -840,6 +893,7 @@ function runPython(){
   out.innerHTML='';
   var code=ta.py.value||'';
   if(!code.trim()){ pyLine('مفيش كود بايثون. اكتب حاجة الأول.',true); return; }
+  stopFlag=false; runStart=Date.now(); termTime('');
   setStatus('بيشتغل…',false);
   pyLine('بيحمّل مفسّر بايثون…\n');
   loadSkulpt().then(function(){
@@ -853,13 +907,13 @@ function runPython(){
           return SK.builtinFiles['files'][x];
         },
         __future__:SK.python3,
-        inputfun:function(prompt){ var v=window.prompt(prompt||'إدخال'); if(v===null) throw new Error('تم إلغاء الإدخال'); return v; },
+        inputfun:function(prompt){ return pyInput(prompt); },
         inputfunTakesPrompt:true
       });
       SK.execLimit=15000;
       SK.misceval.asyncToPromise(function(){ return SK.importMainWithBody('<stdin>',false,code,true); })
-        .then(function(){ setStatus('اتشغّل ✓',true); },
-              function(e){
+        .then(function(){ termTime(((Date.now()-runStart)/1000).toFixed(1)); setStatus('اتشغّل ✓',true); },
+              function(e){ termTime(((Date.now()-runStart)/1000).toFixed(1));
                 var line='', msg='';
                 try{
                   if(e&&e.traceback&&e.traceback.length) line=e.traceback[e.traceback.length-1].lineno;
@@ -930,6 +984,7 @@ function pyodideError(e){
   setStatus('فيه خطأ',false);
 }
 function runPyodide(code){
+  stopFlag=false;
   var out=$('#pyout');
   out.classList.add('on');
   out.innerHTML='';
@@ -952,16 +1007,127 @@ function runPyodide(code){
       p.setStderr({batched:function(t){ pyLine(t+'\n',true); }});
     }catch(e){}
     setStatus('بيشتغل…',false);
+    runStart=Date.now();
     var pre=$('#pyPreamble').textContent;
     var start = p._gooReady ? Promise.resolve() : p.runPythonAsync(pre).then(function(){ p._gooReady=true; });
-    return start.then(function(){ return p.runPythonAsync(code); }).then(function(){ setStatus('اتشغّل ✓',true); },
-                                      function(e){ pyodideError(e); });
+    return start.then(function(){ return p.runPythonAsync(code); })
+      .then(function(){ termTime(((Date.now()-runStart)/1000).toFixed(1)); setStatus('اتشغّل ✓',true); },
+            function(e){ termTime(((Date.now()-runStart)/1000).toFixed(1)); pyodideError(e); });
   }).catch(function(){
     clearInterval(pyoTimer);
     out.innerHTML='';
     pyLine('✕ مش قادر يحمّل بايثون كامل', true);
     setStatus('فيه خطأ',false);
   });
+}
+
+/* ---------- terminal ---------- */
+var stopFlag=false, runStart=0, inQueue=[];
+function termTime(t){ $('#pytermtime').textContent = t ? (t+' ث') : ''; }
+function termClear(){ $('#pyout').innerHTML=''; termTime(''); $('#pyinrow').classList.remove('on'); }
+$('#pytermClear').addEventListener('click',function(){ stopFlag=false; termClear(); setStatus('جاهز',false); });
+$('#pytermStop').addEventListener('click',function(){
+  stopFlag=true;
+  try{ if(window.Sk) Sk.execLimit=1; }catch(e){}
+  pyLine('⏹ اتوقف', true);
+  termTime('');
+  setStatus('اتوقف',false);
+});
+$('#pyinSend').addEventListener('click',function(){
+  var v=$('#pyinInput').value;
+  $('#pyinInput').value='';
+  $('#pyinrow').classList.remove('on');
+  inQueue.push(v);
+  pyLine('← '+v);
+});
+$('#pyinInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('#pyinSend').click(); } });
+function pyInput(prompt){
+  if(inQueue.length) return inQueue.shift();
+  $('#pyinrow').classList.add('on');
+  try{ $('#pyinInput').focus(); }catch(e){}
+  throw new Error('السكربت طلب إدخال. اكتب القيمة في خانة الإدخال تحت المخرج واضغط إرسال، وبعدين شغّل تاني.');
+}
+window.gooInput=function(p){ return pyInput(p); };
+
+/* ---------- autocomplete ---------- */
+var AC={
+  py:['print','input','len','range','def','return','if','elif','else','for','while','import','from','in','class','try','except','with','open','str','int','float','list','dict','set','sum','min','max','sorted','enumerate','True','False','None','lambda','self','os','json','requests'],
+  js:['function','return','const','let','var','if','else','for','while','document','window','console','getElementById','querySelector','querySelectorAll','addEventListener','JSON','Math','Array','Object','setTimeout','setInterval','fetch','prompt','alert','length','classList','textContent','innerHTML']
+};
+function wordBefore(t){
+  var v=t.value, s=t.selectionStart;
+  var m=v.slice(0,s).match(/[A-Za-z_$][\w$]*$/);
+  return m?m[0]:'';
+}
+function updateAC(id){
+  var box=$('#ac');
+  if(id!=='py'&&id!=='js'){ box.classList.remove('on'); return; }
+  var w=wordBefore(ta[id]);
+  if(w.length<2){ box.classList.remove('on'); return; }
+  var list=(AC[id]||[]).filter(function(k){
+    return k.toLowerCase().indexOf(w.toLowerCase())===0 && k.toLowerCase()!==w.toLowerCase();
+  }).slice(0,8);
+  if(!list.length){ box.classList.remove('on'); return; }
+  box.innerHTML='';
+  list.forEach(function(k){
+    var b=document.createElement('button');
+    b.textContent=k;
+    b.onclick=function(){
+      var t=ta[id], v=t.value, s=t.selectionStart, st=s-w.length;
+      t.value=v.slice(0,st)+k+v.slice(s);
+      t.selectionStart=t.selectionEnd=st+k.length;
+      paint(id); touch(); box.classList.remove('on');
+      try{ t.focus(); }catch(e){}
+    };
+    box.appendChild(b);
+  });
+  box.classList.add('on');
+}
+function outdent(id){
+  var t=ta[id], v=t.value, s=t.selectionStart;
+  var ls=v.lastIndexOf('\n', s-1)+1;
+  var line=v.slice(ls);
+  var m=line.match(/^[ \t]{1,2}/);
+  if(!m) return;
+  t.value=v.slice(0,ls)+line.slice(m[0].length)+v.slice(ls+line.length);
+  t.selectionStart=t.selectionEnd=Math.max(ls, s-m[0].length);
+  paint(id); touch();
+}
+$('#outdentBtn').addEventListener('click',function(){ outdent(curKey()); });
+
+/* ---------- replace / goto ---------- */
+function replaceOne(){
+  var q=$('#findInput').value, r=$('#replInput').value;
+  if(!q){ toast('اكتب كلمة البحث'); return; }
+  var id=curKey(), t=ta[id], v=t.value;
+  var i=v.indexOf(q, t.selectionStart||0);
+  if(i<0) i=v.indexOf(q);
+  if(i<0){ toast('مش لاقي «'+q+'»'); return; }
+  t.value=v.slice(0,i)+r+v.slice(i+q.length);
+  t.selectionStart=t.selectionEnd=i+r.length;
+  paint(id); touch(); toast('اتبدلت واحدة');
+}
+function replaceAll(){
+  var q=$('#findInput').value, r=$('#replInput').value;
+  if(!q){ toast('اكتب كلمة البحث'); return; }
+  var id=curKey(), t=ta[id];
+  var n=t.value.split(q).length-1;
+  if(!n){ toast('مش لاقي «'+q+'»'); return; }
+  t.value=t.value.split(q).join(r);
+  paint(id); touch(); toast('اتبدلوا '+n);
+}
+function gotoLine(){
+  var n=parseInt($('#gotoInput').value,10);
+  if(!n||n<1){ toast('اكتب رقم سطر'); return; }
+  var id=curKey(), t=ta[id], lines=t.value.split('\n');
+  if(n>lines.length){ toast('السطر '+n+' مش موجود'); return; }
+  var off=0;
+  for(var i=0;i<n-1;i++) off+=lines[i].length+1;
+  setTab(id); t.focus();
+  t.setSelectionRange(off, off+lines[n-1].length);
+  var lh=parseFloat(getComputedStyle(t).lineHeight)||22;
+  t.scrollTop=Math.max(0,(n-1)*lh-t.clientHeight/2);
+  toast('سطر '+n);
 }
 
 var PYEX=[
