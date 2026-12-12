@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "url": "https://github.com/eslamahmedyosef12-cyber/goo-code/releases/download/apk-v1.4/GooCode-1.4.apk",
-  "notes": "خفيف تاني: شيلنا Pyodide. تاب تيرمينال للمشغّل السحابي."
+  "versionCode": 6,
+  "versionName": "1.5",
+  "url": "https://github.com/eslamahmedyosef12-cyber/goo-code/releases/download/apk-v1.5/GooCode-1.5.apk",
+  "notes": "بايثون حقيقي جوه التطبيق (CPython + requests) وتيرمينال محلي"
 }

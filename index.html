@@ -625,7 +625,7 @@ function setTab(name){
   $('#symbols').style.display = (name==='preview') ? 'none' : 'flex';
   if(name!=='py'&&name!=='js'){ var acb=$('#ac'); if(acb) acb.classList.remove('on'); }
   var runBtn=$('#run');
-  runBtn.textContent = (name==='py') ? '▶ شغّل بايثون' : (name==='term' ? '▶ شغّل على السيرفر' : '▶ تشغيل');
+  runBtn.textContent = (name==='py') ? '▶ شغّل بايثون' : (name==='term' ? '▶ شغّل بايثون' : '▶ تشغيل');
   if(name==='preview'){build(false)}
   else{paint(name);try{ta[name].focus()}catch(e){}}
 }
@@ -976,10 +976,28 @@ function runPython(){
 var RUNNER_URL='';        /* ← يتحدد لما يبقى فيه مشغّل مستضاف */
 var RUNNER_TOKEN='';
 var termHist=JSON.parse(localStorage.getItem('goocode_term_hist')||'[]');
+function hasLocalPy(){ return !!(window.GooApp && window.GooApp.pyRunAsync); }
 function termTabInit(){
-  if(!RUNNER_URL) return;
+  if(!RUNNER_URL && !hasLocalPy()) return;
   var b=$('#termTab'); if(b) b.style.display='inline-flex';
 }
+window.__gooPyDone=function(raw){
+  $('#ttermout').innerHTML='';
+  var j={};
+  try{ j=JSON.parse(raw); }catch(e){ j={stderr:'ناتج غير مفهوم من المشغّل', exit:-1}; }
+  if(j.stdout) ttermWrite(j.stdout);
+  if(j.stderr) ttermWrite(j.stderr,'err');
+  if(!j.stdout && !j.stderr) ttermWrite('(مفيش ناتج)\n','dim');
+  ttermWrite('\n— خروج: '+(j.exit===0?'نجح':(j.exit===undefined?'؟':j.exit))+(j.timeout?' (انتهى الوقت)':'')+
+    (j.seconds!==undefined?(' — '+j.seconds+' ث'):'')+'\n','dim');
+  ttermTime(j.seconds!==undefined?String(j.seconds):((Date.now()-runStart)/1000).toFixed(2));
+  setStatus(j.exit===0?'اتشغّل ✓':'فيه خطأ', j.exit===0);
+  var code=ta.term.value;
+  if(code.trim()){
+    termHist.unshift(code); termHist=termHist.slice(0,20);
+    try{ localStorage.setItem('goocode_term_hist',JSON.stringify(termHist)); }catch(e){}
+  }
+};
 function ttermWrite(txt,cls){
   var out=$('#ttermout');
   var sp=document.createElement('span');
@@ -1003,9 +1021,19 @@ function renderHist(){
   });
 }
 function runRemote(){
-  if(!RUNNER_URL){ toast('المشغّل السحابي مش متظبط'); return; }
   var code=ta.term.value||'';
   if(!code.trim()){ toast('اكتب كود الأول'); return; }
+  if(hasLocalPy()){
+    $('#ttermout').innerHTML='';
+    ttermTime('');
+    ttermWrite('بيشتغل على الموبايل…\n','dim');
+    setStatus('بيشتغل…',false);
+    runStart=Date.now();
+    try{ window.GooApp.pyRunAsync(code, 25); }
+    catch(e){ ttermWrite('✕ '+e.message+'\n','err'); setStatus('فيه خطأ',false); }
+    return;
+  }
+  if(!RUNNER_URL){ toast('مفيش مشغّل بايثون متاح'); return; }
   $('#ttermout').innerHTML='';
   ttermTime('');
   ttermWrite('بيشتغل على السيرفر…\n','dim');
