@@ -116,7 +116,7 @@ border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--txt);font:inh
 #pybar .eng{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:#0b1424;
 color:var(--muted);font:inherit;font-size:12px;font-weight:700}
 #pybar .eng.on{color:var(--cyan);border-color:var(--cyan);background:#0b1a2a}
-#pyterm{flex:0 0 auto;display:flex;flex-direction:column;height:38%;min-height:120px;background:#080d16;
+#pyterm{flex:0 0 auto;display:flex;flex-direction:column;max-height:38%;background:#080d16;
 border-top:1px solid var(--line)}
 #pytermbar{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#0d1524;
 border-bottom:1px solid var(--line);flex:0 0 auto;font-size:11px;color:var(--muted)}
@@ -137,7 +137,7 @@ border-top:1px solid var(--line);flex:0 0 auto;scrollbar-width:none}
 #ac::-webkit-scrollbar{display:none}
 #ac button{flex:0 0 auto;height:30px;border-radius:8px;border:1px solid #24406b;background:#101c33;
 color:#7dd3fc;font-family:var(--mono);font-size:12px;padding:0 9px}
-#pyout{flex:1 1 auto;max-height:none;overflow:auto;margin:0;padding:8px 10px;background:#0d1524;
+#pyout{flex:0 1 auto;min-height:42px;max-height:30vh;overflow:auto;margin:0;padding:8px 10px;background:#0d1524;
 border-top:1px solid var(--line);font-family:var(--mono);font-size:12.5px;line-height:18px;
 color:#c9d6ea;white-space:pre-wrap;word-break:break-word;display:none}
 #pyout.on{display:block}
