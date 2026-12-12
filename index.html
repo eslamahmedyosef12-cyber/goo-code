@@ -121,6 +121,11 @@ border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--txt);font:inh
 #ttermout{flex:0 1 auto;min-height:42px;max-height:30vh;overflow:auto;margin:0;padding:8px 10px;font-family:var(--mono);font-size:12.5px;line-height:18px;color:#c9d6ea;white-space:pre-wrap;word-break:break-word}
 #ttermout .err{color:#fca5a5}
 #ttermout .dim{color:#8fa0bd}
+#tinrow{display:flex;gap:6px;padding:5px 6px;border-top:1px solid var(--line);flex:0 0 auto}
+#tinrow input{flex:1;height:32px;border-radius:8px;border:1px solid var(--line);background:#0b1424;
+color:var(--txt);font:inherit;font-size:12px;padding:0 8px;direction:ltr;text-align:left}
+#tinrow button{height:32px;border-radius:8px;border:1px solid var(--cyan);background:#0b1a2a;
+color:var(--cyan);font:inherit;font-size:12px;padding:0 10px}
 #thist{display:none;max-height:34%;overflow:auto;background:#0b1424;border-top:1px solid var(--line)}
 #thist.on{display:block}
 #thistList{padding:6px 8px}
@@ -239,9 +244,14 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
           <span id="ttermtime"></span>
           <span class="sp"></span>
           <button id="ttermClear">امسح</button>
+          <button id="ttermSave">حفظ .py</button>
           <button id="ttermHist">الأوامر</button>
         </div>
         <pre id="ttermout" dir="ltr"></pre>
+        <div id="tinrow">
+          <input id="tinInput" type="text" placeholder="إدخال لـ input() — اكتب السطر واضغط إضافة" autocomplete="off">
+          <button id="tinSend">إضافة</button>
+        </div>
       </div>
       <div id="thist"><div id="thistList"></div></div>
     </div>
@@ -622,6 +632,7 @@ function setTab(name){
   pv.classList.toggle('on', name==='preview');
   py.classList.toggle('on', name==='py');
   tm.classList.toggle('on', name==='term');
+  if(name!=='term') $('#pyinrow').classList.remove('on');
   $('#symbols').style.display = (name==='preview') ? 'none' : 'flex';
   if(name!=='py'&&name!=='js'){ var acb=$('#ac'); if(acb) acb.classList.remove('on'); }
   var runBtn=$('#run');
@@ -982,6 +993,7 @@ function termTabInit(){
   var b=$('#termTab'); if(b) b.style.display='inline-flex';
 }
 window.__gooPyDone=function(raw){
+  clearInterval(termTimer);
   $('#ttermout').innerHTML='';
   var j={};
   try{ j=JSON.parse(raw); }catch(e){ j={stderr:'ناتج غير مفهوم من المشغّل', exit:-1}; }
@@ -1008,6 +1020,27 @@ function ttermWrite(txt,cls){
 }
 function ttermTime(t){ $('#ttermtime').textContent = t ? (t+' ث') : ''; }
 $('#ttermClear').addEventListener('click',function(){ $('#ttermout').innerHTML=''; ttermTime(''); });
+$('#ttermSave').addEventListener('click',function(){
+  var code=ta.term.value||'';
+  if(!code.trim()){ toast('مفيش كود تحفظه'); return; }
+  var nm=((cur&&cur.name)||'script').replace(/[\\/:*?"<>|]/g,'_')+'.py';
+  if(window.GooApp&&window.GooApp.saveFile){
+    try{ window.GooApp.saveFile(nm, code, 'text/x-python'); toast('اتحفظ في التنزيلات: '+nm); return; }catch(e){}
+  }
+  var blob=new Blob([code],{type:'text/x-python'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url; a.download=nm; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+  toast('اتصدّر ملف '+nm);
+});
+$('#tinSend').addEventListener('click',function(){
+  var v=$('#tinInput').value;
+  if(!v) return;
+  $('#tinInput').value='';
+  inQueue.push(v);
+  ttermWrite('← '+v+'\n','dim');
+});
+$('#tinInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('#tinSend').click(); } });
 $('#ttermHist').addEventListener('click',function(){ renderHist(); $('#thist').classList.toggle('on'); });
 function renderHist(){
   var box=$('#thistList');
@@ -1026,11 +1059,18 @@ function runRemote(){
   if(hasLocalPy()){
     $('#ttermout').innerHTML='';
     ttermTime('');
-    ttermWrite('بيشتغل على الموبايل…\n','dim');
+    var std=inQueue.slice();
+    inQueue=[];
+    ttermWrite('بيشتغل على الموبايل…'+(std.length?(' ('+std.length+' سطر إدخال)'):'')+'\n','dim');
     setStatus('بيشتغل…',false);
     runStart=Date.now();
-    try{ window.GooApp.pyRunAsync(code, 25); }
-    catch(e){ ttermWrite('✕ '+e.message+'\n','err'); setStatus('فيه خطأ',false); }
+    clearInterval(termTimer);
+    termTimer=setInterval(function(){
+      var sec=((Date.now()-runStart)/1000).toFixed(0);
+      $('#ttermtime').textContent=sec+' ث';
+    },500);
+    try{ window.GooApp.pyRunAsync(code, 180, JSON.stringify(std)); }
+    catch(e){ clearInterval(termTimer); ttermWrite('✕ '+e.message+'\n','err'); setStatus('فيه خطأ',false); }
     return;
   }
   if(!RUNNER_URL){ toast('مفيش مشغّل بايثون متاح'); return; }
@@ -1158,7 +1198,7 @@ function runPyodide(code){
 }
 
 /* ---------- terminal ---------- */
-var stopFlag=false, runStart=0, inQueue=[];
+var stopFlag=false, runStart=0, inQueue=[], termTimer=null;
 function termTime(t){ $('#pytermtime').textContent = t ? (t+' ث') : ''; }
 function termClear(){ $('#pyout').innerHTML=''; termTime(''); $('#pyinrow').classList.remove('on'); }
 $('#pytermClear').addEventListener('click',function(){ stopFlag=false; termClear(); setStatus('جاهز',false); });
