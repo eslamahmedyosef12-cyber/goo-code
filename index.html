@@ -110,6 +110,22 @@ border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--txt);font:inh
 .tpl b{display:block;font-size:14px;margin-bottom:3px}
 .tpl span{font-size:12px;color:var(--muted)}
 #empty{color:var(--muted);font-size:13px;text-align:center;padding:18px 0}
+#pane-term{flex-direction:column;background:#0a1120}
+#pane-term .editor{flex:1 1 auto;min-height:0;display:flex}
+#tterm{flex:0 0 auto;display:flex;flex-direction:column;max-height:38%;background:#080d16;border-top:1px solid var(--line)}
+#ttermbar{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#0d1524;border-bottom:1px solid var(--line);flex:0 0 auto;font-size:11px;color:var(--muted)}
+#ttermbar .sp{flex:1}
+#ttermbar button{height:26px;border-radius:7px;border:1px solid var(--line);background:#111a2e;color:var(--txt);font:inherit;font-size:11px;padding:0 8px}
+#ttermtitle{color:var(--cyan);font-weight:700}
+#ttermtime{font-family:var(--mono)}
+#ttermout{flex:0 1 auto;min-height:42px;max-height:30vh;overflow:auto;margin:0;padding:8px 10px;font-family:var(--mono);font-size:12.5px;line-height:18px;color:#c9d6ea;white-space:pre-wrap;word-break:break-word}
+#ttermout .err{color:#fca5a5}
+#ttermout .dim{color:#8fa0bd}
+#thist{display:none;max-height:34%;overflow:auto;background:#0b1424;border-top:1px solid var(--line)}
+#thist.on{display:block}
+#thistList{padding:6px 8px}
+#thistList button{display:block;width:100%;text-align:right;background:#101c33;border:1px solid #24406b;color:#c9d6ea;
+border-radius:8px;padding:7px 9px;margin-bottom:6px;font:inherit;font-size:11.5px;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pane-python{flex-direction:column;background:#0a1120}
 #pane-python .editor{flex:1 1 auto;min-height:0;display:flex}
 #pybar{display:flex;gap:6px;padding:5px 8px;background:var(--panel2);border-top:1px solid var(--line);flex:0 0 auto}
@@ -188,6 +204,7 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
   <button data-tab="css">CSS</button>
   <button data-tab="js">JS</button>
   <button data-tab="py">Python</button>
+  <button data-tab="term" id="termTab" style="display:none">تيرمينال</button>
   <button data-tab="preview">معاينة</button>
 </nav>
 
@@ -209,6 +226,25 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
         <textarea id="ta-js" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="console.log('أهلاً')"></textarea></div>
     </div>
   </div>
+
+    <div class="pane" id="pane-term" data-pane="term">
+      <div class="editor">
+        <div class="gutter" id="g-term"></div>
+        <div class="wrap"><pre class="hl" id="h-term" aria-hidden="true"></pre>
+          <textarea id="ta-term" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="# بايثون على السيرفر — os و requests شغالين&#10;import requests&#10;print(requests.get(&quot;https://example.com&quot;).status_code)"></textarea></div>
+      </div>
+      <div id="tterm">
+        <div id="ttermbar">
+          <span id="ttermtitle">المخرج</span>
+          <span id="ttermtime"></span>
+          <span class="sp"></span>
+          <button id="ttermClear">امسح</button>
+          <button id="ttermHist">الأوامر</button>
+        </div>
+        <pre id="ttermout" dir="ltr"></pre>
+      </div>
+      <div id="thist"><div id="thistList"></div></div>
+    </div>
 
     <div class="pane" id="pane-python" data-pane="py">
       <div class="editor">
@@ -543,7 +579,7 @@ function hlJS(src){
   }
   return out+esc(src.slice(last));
 }
-var HL={html:hlHTML,css:hlCSS,js:hlJS,py:hlPY};
+var HL={html:hlHTML,css:hlCSS,js:hlJS,py:hlPY,term:hlPY};
 function hlPY(src){
   var out='',last=0,m;
   var re=/#[^\n]*|'''(?:[\s\S]*?)'''|\"\"\"(?:[\s\S]*?)\"\"\"|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\b(?:def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|with|try|except|finally|raise|pass|break|continue|lambda|yield|global|None|True|False|print|input|range|len|int|str|float|list|dict|set|sum|min|max|sorted)\b|\b\d+(?:\.\d+)?\b/g;
@@ -561,9 +597,9 @@ function hlPY(src){
 }
 
 /* ---------- editors ---------- */
-var ta={html:$('#ta-html'),css:$('#ta-css'),js:$('#ta-js'),py:$('#ta-py')};
-var gut={html:$('#g-html'),css:$('#g-css'),js:$('#g-js'),py:$('#g-py')};
-var hlEl={html:$('#h-html'),css:$('#h-css'),js:$('#h-js'),py:$('#h-py')};
+var ta={html:$('#ta-html'),css:$('#ta-css'),js:$('#ta-js'),py:$('#ta-py'),term:$('#ta-term')};
+var gut={html:$('#g-html'),css:$('#g-css'),js:$('#g-js'),py:$('#g-py'),term:$('#g-term')};
+var hlEl={html:$('#h-html'),css:$('#h-css'),js:$('#h-js'),py:$('#h-py'),term:$('#h-term')};
 var lastFocus='html';
 
 function paint(id){
@@ -582,13 +618,14 @@ function setTab(name){
   TAB=name;
   $$('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===name)});
   $$('#editors .pane').forEach(function(p){p.classList.toggle('on',p.dataset.pane===name)});
-  var pv=$('#pane-preview'), py=$('#pane-python');
+  var pv=$('#pane-preview'), py=$('#pane-python'), tm=$('#pane-term');
   pv.classList.toggle('on', name==='preview');
   py.classList.toggle('on', name==='py');
+  tm.classList.toggle('on', name==='term');
   $('#symbols').style.display = (name==='preview') ? 'none' : 'flex';
   if(name!=='py'&&name!=='js'){ var acb=$('#ac'); if(acb) acb.classList.remove('on'); }
   var runBtn=$('#run');
-  runBtn.textContent = (name==='py') ? '▶ شغّل بايثون' : '▶ تشغيل';
+  runBtn.textContent = (name==='py') ? '▶ شغّل بايثون' : (name==='term' ? '▶ شغّل على السيرفر' : '▶ تشغيل');
   if(name==='preview'){build(false)}
   else{paint(name);try{ta[name].focus()}catch(e){}}
 }
@@ -624,7 +661,7 @@ window.addEventListener('message',function(e){
 /* ---------- save ---------- */
 function touch(){
   if(!cur)return;
-  cur.html=ta.html.value;cur.css=ta.css.value;cur.js=ta.js.value;cur.py=ta.py.value;cur.updatedAt=Date.now();
+  cur.html=ta.html.value;cur.css=ta.css.value;cur.js=ta.js.value;cur.py=ta.py.value;cur.term=ta.term.value;cur.updatedAt=Date.now();
   setStatus('بيتحفظ…',false);
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){
@@ -637,9 +674,9 @@ function schedulePreview(){clearTimeout(runTimer);runTimer=setTimeout(function()
 
 function loadProject(p){
   cur=p;
-  ta.html.value=p.html||'';ta.css.value=p.css||'';ta.js.value=p.js||'';ta.py.value=p.py||'';
+  ta.html.value=p.html||'';ta.css.value=p.css||'';ta.js.value=p.js||'';ta.py.value=p.py||'';ta.term.value=p.term||'';
   $('#pname').textContent=p.name;
-  ['html','css','js','py'].forEach(function(k){ta[k].scrollTop=0;ta[k].scrollLeft=0;paint(k)});
+  ['html','css','js','py','term'].forEach(function(k){ta[k].scrollTop=0;ta[k].scrollLeft=0;paint(k)});
   savedAt=p.updatedAt||0;
   setStatus('محفوظ ✓',true);
   build(false);
@@ -789,7 +826,7 @@ function onKey(e,id){
     }
   }
 }
-['html','css','js','py'].forEach(function(id){
+['html','css','js','py','term'].forEach(function(id){
   var t=ta[id];
   t.addEventListener('input',function(){paintSoon(id);touch();schedulePreview();updateAC(id);clearTimeout(undoTimer);undoTimer=setTimeout(function(){snapshot(id)},400)});
   t.addEventListener('scroll',function(){gut[id].scrollTop=t.scrollTop;hlEl[id].scrollTop=t.scrollTop;hlEl[id].scrollLeft=t.scrollLeft});
@@ -811,6 +848,7 @@ $('#symbols').addEventListener('click',function(e){
 /* ---------- buttons ---------- */
 $('#run').addEventListener('click',function(){
   if(TAB==='py'){ if(ENG==='pyodide') runPyodide(ta.py.value); else runPython(); return }
+  if(TAB==='term'){ runRemote(); return }
   if(TAB!=='preview')setTab('preview');
   build(true);
 });
@@ -930,6 +968,76 @@ function runPython(){
   }).catch(function(){
     out.innerHTML='';
     pyLine('✕ مش قادر يحمّل مفسّر بايثون',true);
+    setStatus('فيه خطأ',false);
+  });
+}
+
+/* ---------- cloud terminal ---------- */
+var RUNNER_URL='';        /* ← يتحدد لما يبقى فيه مشغّل مستضاف */
+var RUNNER_TOKEN='';
+var termHist=JSON.parse(localStorage.getItem('goocode_term_hist')||'[]');
+function termTabInit(){
+  if(!RUNNER_URL) return;
+  var b=$('#termTab'); if(b) b.style.display='inline-flex';
+}
+function ttermWrite(txt,cls){
+  var out=$('#ttermout');
+  var sp=document.createElement('span');
+  if(cls) sp.className=cls;
+  sp.textContent=txt;
+  out.appendChild(sp);
+  out.scrollTop=out.scrollHeight;
+}
+function ttermTime(t){ $('#ttermtime').textContent = t ? (t+' ث') : ''; }
+$('#ttermClear').addEventListener('click',function(){ $('#ttermout').innerHTML=''; ttermTime(''); });
+$('#ttermHist').addEventListener('click',function(){ renderHist(); $('#thist').classList.toggle('on'); });
+function renderHist(){
+  var box=$('#thistList');
+  box.innerHTML='';
+  if(!termHist.length){ box.innerHTML='<div class="dim" style="font-size:12px;padding:6px">مفيش أوامر سابقة</div>'; return; }
+  termHist.slice(0,20).forEach(function(c){
+    var b=document.createElement('button');
+    b.textContent=c.split('\n')[0].slice(0,60)||'(فاضي)';
+    b.onclick=function(){ ta.term.value=c; paint('term'); touch(); $('#thist').classList.remove('on'); setTab('term'); };
+    box.appendChild(b);
+  });
+}
+function runRemote(){
+  if(!RUNNER_URL){ toast('المشغّل السحابي مش متظبط'); return; }
+  var code=ta.term.value||'';
+  if(!code.trim()){ toast('اكتب كود الأول'); return; }
+  $('#ttermout').innerHTML='';
+  ttermTime('');
+  ttermWrite('بيشتغل على السيرفر…\n','dim');
+  setStatus('بيشتغل…',false);
+  var t0=Date.now();
+  var body={code:code, timeout:25};
+  fetch(RUNNER_URL.replace(/\/$/,'')+'/run', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-Token':RUNNER_TOKEN},
+    body:JSON.stringify(body)
+  }).then(function(r){
+    return r.json().then(function(j){ return {ok:r.ok, status:r.status, j:j}; });
+  }).then(function(res){
+    $('#ttermout').innerHTML='';
+    var j=res.j||{};
+    if(!res.ok){
+      ttermWrite('✕ السيرفر رفض الطلب ('+res.status+') '+(j.detail||j.error||'')+'\n','err');
+      setStatus('فيه خطأ',false);
+      return;
+    }
+    if(j.stdout) ttermWrite(j.stdout);
+    if(j.stderr) ttermWrite(j.stderr,'err');
+    if(!j.stdout && !j.stderr) ttermWrite('(مفيش ناتج)\n','dim');
+    ttermWrite('\n— خروج: '+(j.exit===0?'نجح':(j.exit===undefined?'؟':j.exit))+(j.timeout?' (انتهت المهلة)':'')+'\n','dim');
+    ttermTime(((Date.now()-t0)/1000).toFixed(1));
+    setStatus(j.exit===0?'اتشغّل ✓':'فيه خطأ', j.exit===0);
+    termHist.unshift(code);
+    termHist=termHist.slice(0,20);
+    try{ localStorage.setItem('goocode_term_hist',JSON.stringify(termHist)); }catch(e){}
+  }).catch(function(e){
+    $('#ttermout').innerHTML='';
+    ttermWrite('✕ مش قادر يوصل للمشغّل: '+(e&&e.message?e.message:e)+'\n','err');
     setStatus('فيه خطأ',false);
   });
 }
@@ -1248,10 +1356,13 @@ store.open().then(function(){
     }
   });
 }).catch(function(){loadProject(newProj('blank','مشروعي الأول'))})
- .then(function(){applyFont();['html','css','js','py'].forEach(function(k){undoStack[k]=[ta[k].value]});setEngine(ENG);setTab('html')});
+ .then(function(){applyFont();['html','css','js','py','term'].forEach(function(k){undoStack[k]=[ta[k].value]});setEngine(ENG);termTabInit();setTab('html')});
 
 if(window.GooApp){
   var ub=$('#btnUpdate');if(ub)ub.style.display='inline-flex';
+  var pb=document.querySelector('#pybar .eng[data-eng="pyodide"]');
+  if(pb) pb.style.display='none';
+  if(ENG==='pyodide') setEngine('skulpt');
 }
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
