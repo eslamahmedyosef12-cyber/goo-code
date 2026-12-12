@@ -112,6 +112,10 @@ border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--txt);font:inh
 #empty{color:var(--muted);font-size:13px;text-align:center;padding:18px 0}
 #pane-python{flex-direction:column;background:#0a1120}
 #pane-python .editor{flex:1 1 auto;min-height:0;display:flex}
+#pybar{display:flex;gap:6px;padding:5px 8px;background:var(--panel2);border-top:1px solid var(--line);flex:0 0 auto}
+#pybar .eng{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:#0b1424;
+color:var(--muted);font:inherit;font-size:12px;font-weight:700}
+#pybar .eng.on{color:var(--cyan);border-color:var(--cyan);background:#0b1a2a}
 #pyout{flex:0 0 auto;max-height:42%;overflow:auto;margin:0;padding:8px 10px;background:#0d1524;
 border-top:1px solid var(--line);font-family:var(--mono);font-size:12.5px;line-height:18px;
 color:#c9d6ea;white-space:pre-wrap;word-break:break-word;display:none}
@@ -190,6 +194,10 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
         <div class="gutter" id="g-py"></div>
         <div class="wrap"><pre class="hl" id="h-py" aria-hidden="true"></pre>
           <textarea id="ta-py" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="print(&quot;أهلاً&quot;)"></textarea></div>
+      </div>
+      <div id="pybar">
+        <button class="eng on" data-eng="skulpt">Skulpt — سريع</button>
+        <button class="eng" data-eng="pyodide">بايثون كامل</button>
       </div>
       <pre id="pyout" dir="ltr"></pre>
     </div>
@@ -273,6 +281,90 @@ font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-w
 
 <input type="file" id="fileIn" accept=".html,.htm,text/html" style="display:none">
 <div id="toast"></div>
+
+<script type="text/plain" id="pyPreamble">
+import sys, json, types, os as _os
+
+class _Resp(object):
+    def __init__(self, status, headers, text):
+        self.status_code = status
+        self.headers = headers or {}
+        self.text = text or ''
+        self.content = self.text.encode('utf-8', 'ignore')
+        self.encoding = 'utf-8'
+    @property
+    def ok(self):
+        return 200 <= self.status_code < 400
+    def json(self):
+        return json.loads(self.text)
+    def __repr__(self):
+        return '<Response [%d]>' % self.status_code
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise Exception('HTTP %d' % self.status_code)
+
+def _call(method, url, headers, data, json_body, params, timeout):
+    try:
+        from js import GooApp
+    except Exception:
+        raise Exception('طبقة النت مش موجودة هنا (بتشتغل جوه التطبيق بس)')
+    if params:
+        q = '&'.join('%s=%s' % (k, v) for k, v in params.items())
+        url = url + ('&' if '?' in url else '?') + q
+    h = dict(headers or {})
+    body = ''
+    if json_body is not None:
+        body = json.dumps(json_body)
+        h.setdefault('Content-Type', 'application/json')
+    elif data is not None:
+        if isinstance(data, (dict, list)):
+            body = json.dumps(data)
+            h.setdefault('Content-Type', 'application/json')
+        else:
+            body = data if isinstance(data, str) else str(data)
+            h.setdefault('Content-Type', 'application/x-www-form-urlencoded')
+    raw = GooApp.http(method.upper(), url, json.dumps(h), body)
+    obj = json.loads(str(raw))
+    if obj.get('error'):
+        raise Exception('خطأ في الشبكة: ' + str(obj.get('error')))
+    return _Resp(int(obj.get('status') or 0), obj.get('headers') or {}, obj.get('body') or '')
+
+class _Session(object):
+    def __init__(self):
+        self.headers = {}
+        self.cookies = {}
+    def request(self, method, url, headers=None, data=None, json=None, params=None, timeout=30, **kw):
+        h = dict(self.headers)
+        if headers:
+            h.update(headers)
+        return _call(method, url, h, data, json, params, timeout)
+    def get(self, url, **kw):
+        return self.request('GET', url, **kw)
+    def post(self, url, **kw):
+        return self.request('POST', url, **kw)
+    def put(self, url, **kw):
+        return self.request('PUT', url, **kw)
+    def delete(self, url, **kw):
+        return self.request('DELETE', url, **kw)
+    def head(self, url, **kw):
+        return self.request('HEAD', url, **kw)
+
+_req = types.ModuleType('requests')
+_req.Session = _Session
+_req.Response = _Resp
+_req.request = lambda method, url, **kw: _call(method, url, kw.get('headers'), kw.get('data'), kw.get('json'), kw.get('params'), kw.get('timeout'))
+_req.get = lambda url, **kw: _req.request('GET', url, **kw)
+_req.post = lambda url, **kw: _req.request('POST', url, **kw)
+_req.put = lambda url, **kw: _req.request('PUT', url, **kw)
+_req.delete = lambda url, **kw: _req.request('DELETE', url, **kw)
+_req.head = lambda url, **kw: _req.request('HEAD', url, **kw)
+sys.modules['requests'] = _req
+
+def _os_shim():
+    pass
+
+os = _os
+</script>
 
 <script type="text/plain" id="bridgeTpl">(function(){
 function fmt(v){try{if(typeof v==='object'&&v!==null){return JSON.stringify(v)}return String(v)}catch(e){return String(v)}}
@@ -669,11 +761,14 @@ $('#symbols').addEventListener('click',function(e){
 
 /* ---------- buttons ---------- */
 $('#run').addEventListener('click',function(){
-  if(TAB==='py'){runPython();return}
+  if(TAB==='py'){ if(ENG==='pyodide') runPyodide(ta.py.value); else runPython(); return }
   if(TAB!=='preview')setTab('preview');
   build(true);
 });
 $('#btnProjects').addEventListener('click',function(){openSheet('#sheetWrap');renderList()});
+document.querySelectorAll('#pybar .eng').forEach(function(b){
+  b.addEventListener('click',function(){ setEngine(b.dataset.eng); });
+});
 $('#btnTools').addEventListener('click',function(){renderExamples();applyFont();openSheet('#toolsWrap')});
 $('#toolsClose').addEventListener('click',function(){closeSheet('#toolsWrap')});
 $('#toolsWrap').addEventListener('click',function(e){if(e.target===this)closeSheet('#toolsWrap')});
@@ -770,13 +865,101 @@ function runPython(){
                   if(e&&e.traceback&&e.traceback.length) line=e.traceback[e.traceback.length-1].lineno;
                   msg=e.toString();
                 }catch(x){ msg=String(e); }
-                pyLine((line?('✕ خطأ في سطر '+line+': '):'✕ ')+msg, true);
+                if(msg.indexOf('NotImplementedError')>=0||msg.indexOf('ImportError')>=0){
+                  pyLine((line?('✕ خطأ في سطر '+line+': '):'✕ ')+'الموديول ده مش مدعوم في Skulpt — بدّل لـ«بايثون كامل» من فوق.', true);
+                }else{
+                  pyLine((line?('✕ خطأ في سطر '+line+': '):'✕ ')+msg, true);
+                }
                 setStatus('فيه خطأ',false);
               });
     }catch(e){ pyLine('✕ '+e.message,true); setStatus('فيه خطأ',false); }
   }).catch(function(){
     out.innerHTML='';
     pyLine('✕ مش قادر يحمّل مفسّر بايثون',true);
+    setStatus('فيه خطأ',false);
+  });
+}
+
+/* ---------- python engines ---------- */
+var ENG=localStorage.getItem('goocode_eng')||'skulpt';
+var PYODIDE_BASE=(window.GooApp?'pyodide/':'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/');
+var pyo=null, pyoLoading=null, pyoTimer=null, pyoStart=0;
+function setEngine(e){
+  ENG=e;
+  localStorage.setItem('goocode_eng',e);
+  document.querySelectorAll('#pybar .eng').forEach(function(b){ b.classList.toggle('on', b.dataset.eng===e); });
+  var out=$('#pyout');
+  out.classList.add('on');
+  out.innerHTML='';
+  pyLine(e==='pyodide'
+    ? 'بايثون كامل (Pyodide): بيشغّل os ومعظم مكتبة بايثون القياسية. أول تشغيل بياخد وقت.\n'
+    : 'Skulpt: سريع وبسيط للتجارب الصغيرة. مش فيه os ولا requests.\n');
+}
+function loadPyodideOnce(){
+  if(pyo) return Promise.resolve(pyo);
+  if(pyoLoading) return pyoLoading;
+  pyoLoading=new Promise(function(res,rej){
+    var el=document.createElement('script');
+    el.src=PYODIDE_BASE+'pyodide.js';
+    el.onload=function(){
+      try{
+        window.loadPyodide({indexURL:PYODIDE_BASE}).then(function(p){ pyo=p; res(p); })
+          .catch(function(e){ pyoLoading=null; rej(e); });
+      }catch(e){ pyoLoading=null; rej(e); }
+    };
+    el.onerror=function(){ pyoLoading=null; rej(new Error('pyodide.js')); };
+    document.head.appendChild(el);
+  });
+  return pyoLoading;
+}
+function pyodideError(e){
+  var msg=(e&&e.message)?e.message:String(e);
+  if(msg.indexOf('ModuleNotFoundError')>=0){
+    var mm=msg.match(/No module named '([^']+)'/);
+    pyLine('✕ الموديول «'+((mm&&mm[1])||'')+'» مش متضمّن في النسخة الأوفلاين. المتاح: os، json، math، random، re، datetime، urllib.parse، requests (طبقة التطبيق).', true);
+    setStatus('فيه خطأ',false);
+    return;
+  }
+  var m=msg.match(/File "<exec>", line (\d+)/);
+  var line=m?m[1]:'';
+  var lines=msg.split('\n').filter(function(x){return x.trim()});
+  var last=lines.length?lines[lines.length-1]:msg;
+  pyLine((line?('✕ خطأ في سطر '+line+': '):'✕ ')+last, true);
+  var tb=lines.slice(-6).join('\n');
+  if(tb&&tb!==last) pyLine('\n'+tb, true);
+  setStatus('فيه خطأ',false);
+}
+function runPyodide(code){
+  var out=$('#pyout');
+  out.classList.add('on');
+  out.innerHTML='';
+  pyoStart=Date.now();
+  pyLine('بيحمّل بايثون كامل… أول مرة بياخد وقت على الموبايل (٠ ثانية)');
+  setStatus('بيحمّل…',false);
+  clearInterval(pyoTimer);
+  pyoTimer=setInterval(function(){
+    var sec=Math.round((Date.now()-pyoStart)/1000);
+    out.innerHTML='';
+    pyLine('بيحمّل بايثون كامل… أول مرة بياخد وقت على الموبايل ('+sec+' ثانية)');
+  },1000);
+  loadPyodideOnce().then(function(p){
+    clearInterval(pyoTimer);
+    var sec=Math.round((Date.now()-pyoStart)/1000);
+    out.innerHTML='';
+    pyLine('جاهز ('+sec+' ثانية).\n');
+    try{
+      p.setStdout({batched:function(t){ pyLine(t+'\n'); }});
+      p.setStderr({batched:function(t){ pyLine(t+'\n',true); }});
+    }catch(e){}
+    setStatus('بيشتغل…',false);
+    var pre=$('#pyPreamble').textContent;
+    var start = p._gooReady ? Promise.resolve() : p.runPythonAsync(pre).then(function(){ p._gooReady=true; });
+    return start.then(function(){ return p.runPythonAsync(code); }).then(function(){ setStatus('اتشغّل ✓',true); },
+                                      function(e){ pyodideError(e); });
+  }).catch(function(){
+    clearInterval(pyoTimer);
+    out.innerHTML='';
+    pyLine('✕ مش قادر يحمّل بايثون كامل', true);
     setStatus('فيه خطأ',false);
   });
 }
@@ -899,7 +1082,7 @@ store.open().then(function(){
     }
   });
 }).catch(function(){loadProject(newProj('blank','مشروعي الأول'))})
- .then(function(){applyFont();['html','css','js','py'].forEach(function(k){undoStack[k]=[ta[k].value]});setTab('html')});
+ .then(function(){applyFont();['html','css','js','py'].forEach(function(k){undoStack[k]=[ta[k].value]});setEngine(ENG);setTab('html')});
 
 if(window.GooApp){
   var ub=$('#btnUpdate');if(ub)ub.style.display='inline-flex';

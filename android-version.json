@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
-  "url": "https://github.com/eslamahmedyosef12-cyber/goo-code/releases/download/apk-v1.1/GooCode-1.1.apk",
-  "notes": "تاب Python أوفلاين + أدوات المحرر + تحديث تلقائي"
+  "versionCode": 3,
+  "versionName": "1.2",
+  "url": "https://github.com/eslamahmedyosef12-cyber/goo-code/releases/download/apk-v1.2/GooCode-1.2.apk",
+  "notes": "بايثون كامل (Pyodide) أوفلاين + نت حقيقي بـrequests + os شغال"
 }
